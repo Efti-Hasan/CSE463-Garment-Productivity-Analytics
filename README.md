@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/hero.svg" alt="Garment Productivity Analytics — CSE 463, Group G6, UCI Dataset ID 597" width="100%">
+  <img src="docs/assets/hero.svg" alt="Garment Productivity Analytics, CSE 463, Group G6, UCI Dataset ID 597" width="100%">
 </p>
 
 <p align="center">
@@ -17,19 +17,19 @@
 
 This repository contains my **CSE 463** assignment analyzing **UCI Machine Learning Repository Dataset ID 597** (*Productivity Prediction of Garment Employees*) across the four stages of data analytics: descriptive, diagnostic, predictive, and prescriptive.
 
-Instead of just fitting a model, the notebook walks through data quality issues, tests whether observed differences are statistically meaningful, compares three regression models, and translates the evidence into practical factory actions — including honest notes on overfitting, small samples, and correlation vs. causation.
+Instead of just fitting a model, the notebook walks through data quality issues, tests whether observed differences are statistically meaningful, compares three regression models, and translates the evidence into practical factory actions, including honest notes on overfitting, small samples, and correlation vs. causation.
 
 ### Project at a glance
 
 | Area | Detail |
 | --- | --- |
 | **Course / Group** | CSE 463 · Group `G6` |
-| **Dataset** | [UCI ML Repository — ID 597](https://archive.ics.uci.edu/dataset/597) (`1,197` rows, `15` columns) |
+| **Dataset** | [UCI ML Repository (ID 597)](https://archive.ics.uci.edu/dataset/597) (`1,197` rows, `15` columns) |
 | **Sample** | `800` rows, `random_state=1412` |
 | **Notebook** | [`233031412_G6_ProductivityOfGarmentEmployees.ipynb`](./233031412_G6_ProductivityOfGarmentEmployees.ipynb) |
 | **Statistical tests** | Spearman correlation · Chi-square · Fisher's exact · Mann-Whitney U · Kruskal-Wallis (`α = 0.05`) |
 | **Models compared** | Linear Regression · Decision Tree (`max_depth=5`) · Random Forest (`n_estimators=300`) |
-| **Best test result** | Random Forest — Test `R² = 0.490`, `RMSE = 0.126`, `MAE = 0.075` (Train `R² = 0.917`) |
+| **Best test result** | Random Forest (Test `R² = 0.490`, `RMSE = 0.126`, `MAE = 0.075`; Train `R² = 0.917`) |
 
 ## Analytics pipeline
 
@@ -136,7 +136,7 @@ Target: `actual_productivity` on an **80/20 train-test split** (`random_state=14
 
 ```text
 .
-├── 233031412_G6_ProductivityOfGarmentEmployees.ipynb   # Main notebook (Colab-ready, executed 1–13)
+├── 233031412_G6_ProductivityOfGarmentEmployees.ipynb   # Main notebook (Colab-ready, executed 1-14)
 ├── docs/assets/
 │   ├── hero.svg                                        # README banner & KPI cards
 │   ├── pipeline.svg                                    # Five-stage visual workflow
