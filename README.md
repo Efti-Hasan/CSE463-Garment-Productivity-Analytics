@@ -1,105 +1,89 @@
-# Productivity Prediction of Garment Employees — Four Stages of Data Analytics
+# Productivity Prediction of Garment Employees
 
-CSE 463 (Machine Learning for Big Data Analytics 2) assignment analyzing **UCI Machine Learning Repository Dataset ID 597** (*Productivity Prediction of Garment Employees*).
+CSE 463 assignment working through the four stages of data analytics on **UCI Machine Learning Repository Dataset ID 597** (*Productivity Prediction of Garment Employees*).
 
 - **Student ID:** `233031412`
 - **Group:** `G6`
 - **Dataset:** [UCI ML Repository — ID 597](https://archive.ics.uci.edu/dataset/597) (1,197 rows, 15 columns)
-- **Individual Sample:** `800` rows, `random_state = 1412` (last 4 digits of Student ID)
-- **Main Notebook:** [`233031412_G6_ProductivityOfGarmentEmployees.ipynb`](./233031412_G6_ProductivityOfGarmentEmployees.ipynb)
+- **Sample:** 800 rows (`random_state=1412`)
+- **Notebook:** [`233031412_G6_ProductivityOfGarmentEmployees.ipynb`](./233031412_G6_ProductivityOfGarmentEmployees.ipynb)
 
----
-
-## Repository Structure
+## Files
 
 ```text
 .
-├── 233031412_G6_ProductivityOfGarmentEmployees.ipynb   # Executed Colab notebook (all outputs & plots saved)
-├── README.md                                           # Full project documentation
+├── 233031412_G6_ProductivityOfGarmentEmployees.ipynb
+├── README.md
 └── .gitignore
 ```
 
----
-
-## Data Loading
+## Loading the Data
 
 ```python
 !pip install -q ucimlrepo
 from ucimlrepo import fetch_ucirepo
 
 raw = fetch_ucirepo(id=597).data.original
-df_raw = raw.sample(n=800, random_state=1412).reset_index(drop=True)
+df = raw.sample(n=800, random_state=1412).reset_index(drop=True)
 ```
 
----
-
-## Summary of the Four Stages
+## Summary of Findings
 
 ### 1. Understand and Prepare the Data
-- Documented all 15 columns from the UCI dataset page.
 - Checked data types, missing values, duplicates (`0`), and categorical labels.
-- **Key data issues found & handled:**
-  - Fixed spelling typo in `department`: `'sweing'` → `'sewing'`.
-  - All **345 missing `wip` values (43.12%)** belong strictly to the `finishing` department (`sewing` has 0 missing). Filled missing `wip` with `0` and added a `wip_applicable` flag (`1` for sewing, `0` for finishing).
-  - Kept `Quarter5` (Jan 29 and Jan 31, 2015), **89 fractional `.5` rows** in `no_of_workers` (shared workers), and **26 rows** with `actual_productivity > 1.0`.
-  - Identified two single-day spike clusters during IQR outlier checks:
-    - **4 rows** with `wip > 5,000` (all `sewing`, all on `2015-02-02`)
-    - **5 rows** with `incentive > 500` BDT (all `finishing`, all on `2015-03-09`)
-  - Kept genuine outlier events and used non-parametric tests and outlier-robust models where appropriate.
+- Fixed the spelling mistake in `department` (`"sweing"` → `"sewing"`).
+- `wip` is missing in **345 rows**, all in `finishing` (`sewing` has 455 rows with no missing `wip`).
+- Checked outliers: `wip` reaches `23,122`, `incentive` reaches `1,200`, and the lowest `targeted_productivity` is `0.07` (likely an entry mistake). `idle_time`, `idle_men`, and `no_of_style_change` are zero in most rows, so non-zero entries appear as outliers. All rows were kept and analyzed with outlier-robust methods.
 
 ### 2. Descriptive Analytics
-- Computed mean, median, mode, standard deviation, IQR, min/max, skewness, and kurtosis.
-- Overall target-met rate: **73.9%** (`591 / 800`).
-- **Department comparison:**
-  - `sewing`: `455` rows, mean `0.721`, std `0.153`, target-met rate **84.2%**, avg workers `~53`, avg SMV `~23.4`.
-  - `finishing`: `345` rows, mean `0.762`, std `0.194`, target-met rate **60.3%**, avg workers `~10`, avg SMV `~3.9`.
-- Visualized distributions (histograms/KDE), group comparisons (boxplots by department, day, quarter, and team), 5-day rolling daily trends, and a Team × Department heatmap.
+- Computed summary statistics and counts for `department` (`sewing`: 455, `finishing`: 345), `quarter`, `day`, and `team`.
+- `finishing` has a higher average productivity (`0.762`) than `sewing` (`0.721`), but with a wider spread.
+- Top teams on average: **Team 1 (`0.827`)** and **Team 3 (`0.809`)**. Lowest teams: **Team 7 (`0.668`)** and **Team 8 (`0.670`)**.
+- Productivity looks very similar across days of the week.
+- `smv` and `no_of_workers` split into two distinct groups because `sewing` and `finishing` operate very differently.
 
 ### 3. Diagnostic Analytics
-Tested hypotheses at $\alpha = 0.05$ using methods matched to column types:
-- **Numeric vs Numeric:** Pearson and Spearman correlations.
-  - Strongest positive driver: `targeted_productivity` (`Spearman rho = 0.438`, `p < 1e-38`).
-  - `incentive` looks weak in Pearson (`r = 0.064`) due to the `2015-03-09` spikes, but Spearman is clearly significant (`rho = 0.166`, `p = 2.33e-06`).
-- **Categorical vs Categorical (`met_target`):** Chi-Square test of independence.
-  - Significant for `department`, `team`, and `has_idle`; not significant for `quarter`, `day`, or `has_style_change`.
-- **Group difference tests (`actual_productivity`):** Welch's t-test / Mann-Whitney U and One-Way ANOVA / Kruskal-Wallis.
-  - **Idle events (`n=16`):** average productivity drops from `0.743` → `0.511` (`p = 3.10e-06`), target-met rate falls from `74.9%` → `25.0%`.
-  - **Style changes (`n=89`):** average productivity drops from `0.753` → `0.623` (`p = 1.61e-13`). Management lowers targets on changeover days, which keeps `met_target` Chi-Square non-significant (`p = 0.848`).
-  - **Sewing incentives:** positive incentives (`n=388`) achieve **92.3%** target-met rate (mean `0.753`) vs **37.3%** without incentives (`n=67`, mean `0.534`).
-  - **`team` and `quarter`** show significant differences (`Kruskal p = 8.47e-15` for team); **`day` of the week** does not (`Kruskal p = 0.826`).
+Each test section explicitly states `H0` and `H1` at $\alpha = 0.05$:
+
+- **Spearman correlation** with `actual_productivity`:
+  - Strongest positive relation: `targeted_productivity` (`rho = 0.438`, `p = 9.79e-39`).
+  - Negative relations: `no_of_style_change` (`rho = -0.260`), `idle_time` (`rho = -0.165`), `smv` (`rho = -0.148`).
+  - Positive relation: `incentive` (`rho = 0.166`, `p = 2.33e-06`).
+  - `no_of_workers` is not significant (`rho = -0.067`, `p = 0.059`).
+- **Chi-square & Fisher's exact test** (vs `met_target`):
+  - `department` (`chi2 = 56.77`, `p = 4.89e-14`): `sewing` met target **84.2%** of the time vs `finishing` **60.3%**.
+  - `team` (`chi2 = 50.94`, `p = 4.24e-07`): ranges from **90.3%** (Team 3) down to **52.8%** (Team 8).
+  - `day` (`p = 0.491`) and `style_change` (`p = 0.848`) are not significant.
+  - `idle` had a small expected count, so **Fisher's exact test** was used (`p = 5.08e-05`). Only **4 of 16 rows** with idle time met the target (small sample size noted).
+- **Group comparisons** (Mann-Whitney U / Kruskal-Wallis):
+  - Significant differences by `department` (`p = 3.00e-07`), `idle` (`p = 3.10e-06`), `style_change` (`p = 1.61e-13`), and `team` (`p = 8.47e-15`); not significant by `day` (`p = 0.826`).
+  - With idle time, average productivity drops from `0.743` to `0.511`.
+  - With a style change, average productivity drops from `0.753` to `0.623` (average target is also lowered: `0.669` vs `0.736`).
+  - In `sewing`, rows with `incentive > 0` met the target **92.3%** of the time (mean `0.753`, `n=388`) vs **37.3%** without incentive (mean `0.534`, `n=67`). This shows a relation, not causation, because incentives may be awarded after strong performance.
 
 ### 4. Predictive Analytics
-- **Target:** `actual_productivity` (continuous regression task).
-- **Split & Preprocessing:** 80/20 train-test split (`random_state=1412`), scikit-learn `Pipeline` + `ColumnTransformer` (`StandardScaler` + `OneHotEncoder`), fit strictly on training data. Outcome-derived columns and raw `date` excluded to prevent data leakage.
-- **5-Fold Cross-Validation & Test Set Results:**
+- 80/20 train-test split (`random_state=1412`), predicting `actual_productivity` with one-hot encoded categorical features (`quarter`, `department`, `day`, `team`).
 
-| Model | CV R² (Mean) | Test R² | Test RMSE | Test MAE |
+| Model | Train R² | Test R² | RMSE | MAE |
 | :--- | ---: | ---: | ---: | ---: |
-| **SVR (RBF)** | `0.324` | **`0.5430`** | **`0.1190`** | `0.0816` |
-| **Random Forest (Tuned)** | **`0.397`** | `0.5389` | `0.1195` | **`0.0733`** |
-| Random Forest | `0.375` | `0.5199` | `0.1220` | `0.0736` |
-| Gradient Boosting | `0.384` | `0.5082` | `0.1235` | `0.0787` |
-| Linear Regression | `-9.282` | `0.4437` | `0.1313` | `0.0928` |
-| Ridge (`alpha=10`) | `-0.114` | `0.4156` | `0.1346` | `0.0972` |
-| Decision Tree | `0.170` | `0.3562` | `0.1413` | `0.0880` |
+| **Random Forest** | `0.917` | **`0.490`** | **`0.126`** | **`0.075`** |
+| Linear Regression | `0.308` | `0.354` | `0.142` | `0.105` |
+| Decision Tree | `0.531` | `0.293` | `0.148` | `0.096` |
 
-- **Best Tuned Random Forest Params:** `n_estimators=200`, `min_samples_split=2`, `min_samples_leaf=4`, `max_features=0.5`, `max_depth=None`.
-- **Why non-linear models win:** Extreme outliers (`wip = 23,122`, `incentive = 1,200`, `idle_time = 300`) destabilize linear models across CV folds, while `SVR (RBF)` and tuned `Random Forest` remain robust and capture non-linear feature interactions.
+- **Random Forest** performs best on the test set (`R² = 0.490`, `MAE = 0.075`), though its high Train R² (`0.917`) shows overfitting.
+- Top features: `targeted_productivity` (`0.234`), `smv` (`0.152`), `incentive` (`0.122`), `over_time` (`0.108`), and `no_of_workers` (`0.081`).
+- Because `incentive`, `over_time`, and `idle_time` may only be known after work is completed, the model cannot fully predict productivity before a shift starts.
 
 ### 5. Prescriptive Analytics
-1. **Reduce idle time** via preventive maintenance and faster line balancing (`0.743` → `0.511` drop on idle days; hit rate `74.9%` → `25.0%`).
-2. **Batch similar styles and pre-stage changeovers** to cut the `0.130` productivity drop on style-change days (`0.753` → `0.623`).
-3. **Stabilize `finishing` and begin tracking its WIP** (currently 100% missing, std `0.194` vs `0.153`, hit rate `60.3%` vs `84.2%`).
-4. **Maintain consistent, modest incentives in `sewing`** rather than one-day spikes (`92.3%` vs `37.3%` target-met rate).
-5. **Coach lower-performing teams** using top teams' practices (Team 1: `0.827`, Team 3: `0.809` vs Team 7: `0.668`, Team 8: `0.670`) and **audit ERP logs** for single-day spikes (`2015-02-02` WIP and `2015-03-09` incentive).
-
----
+1. **Cut down idle time** through regular machine checks and material supply (`0.511` vs `0.743`, 16 rows with idle time).
+2. **Plan style changes better** by grouping similar styles and preparing ahead (`0.623` vs `0.753`).
+3. **Give more attention to finishing** and start tracking its WIP (`60.3%` vs `84.2%` target-met rate).
+4. **Help weaker teams** by sharing practices from Teams 1 and 3 (`0.827`, `0.809`) with Teams 7 and 8 (`0.668`, `0.670`).
+5. **Test the incentive plan** on a few sewing teams before expanding spending (`92.3%` vs `37.3%`, correlation does not prove causation).
 
 ## Limitations
-- Observational data covering ~10 weeks (Jan 1 – Mar 11, 2015); correlation does not imply causation and seasonal effects are not observed.
-- External factors such as fabric quality, machine age, absenteeism, and temperature are not included in the dataset.
-
----
+- Covers only about two and a half months of observational data, so findings show relations rather than proof of cause.
+- Factors such as machine condition and worker absenteeism are not included in the dataset.
 
 ## How to Run
-Open `233031412_G6_ProductivityOfGarmentEmployees.ipynb` in **Google Colab** or **Jupyter Notebook**, install `ucimlrepo` (already included in the first cell), and run all cells (`Runtime → Run all`).
+Open `233031412_G6_ProductivityOfGarmentEmployees.ipynb` in **Google Colab** or **Jupyter Notebook** and run all cells (`Runtime → Run all`). The first code cell installs `ucimlrepo` automatically.
